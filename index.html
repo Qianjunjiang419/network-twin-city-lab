@@ -963,14 +963,10 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   <g class="layer layer-flow" id="addedFlows">
     <!-- 高铁旁基站 → 小车 / 高铁 的数据流（沿用 rail-bs 本地坐标，外层补 translate(46,40)） -->
     <g transform="translate(46,40)">
-      <path class="flow-line" d="M298 462 C410 398 586 400 666 470" fill="none" stroke="#5ce9ff" stroke-width="3.2" stroke-dasharray="7 7" stroke-linecap="round"/>
-      <circle r="3" fill="#5ce9ff"><animateMotion dur="5.6s" repeatCount="indefinite" path="M298 462 C410 398 586 400 666 470"/></circle>
-      <path class="flow-line" d="M302 466 C432 494 556 546 640 606" fill="none" stroke="#5cf2b6" stroke-width="3.2" stroke-dasharray="7 7" stroke-linecap="round"/>
-      <circle r="3" fill="#5cf2b6"><animateMotion dur="6.2s" repeatCount="indefinite" path="M302 466 C432 494 556 546 640 606"/></circle>
-      <path class="flow-line" d="M298 462 C262 448 214 476 206 542" fill="none" stroke="#7defff" stroke-width="3.2" stroke-dasharray="7 7" stroke-linecap="round"/>
+      <g class="vehicle-link"><animate attributeName="opacity" dur="24s" repeatCount="indefinite" keyTimes="0;.04;.90;.94;1" values="0;1;1;0;0"/><line class="flow-line" x1="298" y1="462" stroke="#5cf2b6" stroke-dasharray="7 7" stroke-width="3"><animate attributeName="x2" dur="24s" repeatCount="indefinite" keyTimes="0;.34;.54;.94;1" values="662.00;714.00;714.00;844.00;662.00"/><animate attributeName="y2" dur="24s" repeatCount="indefinite" keyTimes="0;.34;.54;.94;1" values="578.15;548.13;548.13;473.08;578.15"/></line><circle r="3" fill="#5cf2b6"><animate attributeName="cx" dur="24s" repeatCount="indefinite" keyTimes="0;.34;.54;.94;1" values="662.00;714.00;714.00;844.00;662.00"/><animate attributeName="cy" dur="24s" repeatCount="indefinite" keyTimes="0;.34;.54;.94;1" values="578.15;548.13;548.13;473.08;578.15"/></circle></g><g class="vehicle-link"><animate attributeName="opacity" dur="24s" repeatCount="indefinite" keyTimes="0;.44;.48;.72;.76;1" values="1;1;0;0;1;1"/><line class="flow-line" x1="298" y1="462" stroke="#5ce9ff" stroke-dasharray="7 7" stroke-width="3"><animate attributeName="x2" dur="24s" repeatCount="indefinite" keyTimes="0;.06;.48;.72;1" values="714.00;714.00;844.00;662.00;714.00"/><animate attributeName="y2" dur="24s" repeatCount="indefinite" keyTimes="0;.06;.48;.72;1" values="496.27;496.27;571.32;466.25;496.27"/></line><circle r="3" fill="#5ce9ff"><animate attributeName="cx" dur="24s" repeatCount="indefinite" keyTimes="0;.06;.48;.72;1" values="714.00;714.00;844.00;662.00;714.00"/><animate attributeName="cy" dur="24s" repeatCount="indefinite" keyTimes="0;.06;.48;.72;1" values="496.27;496.27;571.32;466.25;496.27"/></circle></g><path class="flow-line" d="M298 462 C262 448 214 476 206 542" fill="none" stroke="#7defff" stroke-width="3.2" stroke-dasharray="7 7" stroke-linecap="round"/>
       <circle r="3" fill="#7defff"><animateMotion dur="5.0s" repeatCount="indefinite" path="M298 462 C262 448 214 476 206 542"/></circle>
-      <circle cx="666" cy="470" r="3" fill="#5ce9ff"/>
-      <circle cx="640" cy="606" r="3" fill="#5cf2b6"/>
+      
+      
       <circle cx="206" cy="542" r="3.2" fill="#43e8ff"/>
     </g>
     <!-- 宏站 A（右上）数据流 -->
