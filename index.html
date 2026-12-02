@@ -4517,9 +4517,9 @@ const AI_QA_EXTRA = [
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
 const city=document.querySelector('.scene[data-scene=city]'), svg=city.querySelector('svg'), ins=document.querySelector('#inspector');
-const names=['交通信号灯','汽车车窗','无人机定高'],pins=[[786,551],[724,524],[286,327]];
-const chain=['Timer0 节拍 → C28x 相位状态机 → GPIO 双向灯组','GPIO 按键 → C28x 消抖与限位 → ePWM1A 电机驱动','高度反馈 → C28x 浮点运算 → 四电机共同推力'];
-const notes=['每轮依次经过绿灯、2 秒黄灯和 1 秒全红。两个方向交替放行。','按键持续 30 ms 后使能驱动；松键、锁窗或到达端点立即停机。','单轴教学模型用高度误差和垂直速度计算推力。持续扰动会带来稳态误差。'];
+const names=['交通信号灯','座舱鼓风机','无人机定高'],pins=[[786,551],[724,524],[286,327]];
+const chain=['Timer0 节拍 → C28x 相位状态机 → GPIO 双向灯组','风量设定 → C28x 调速 → ePWM 驱动 → eCAP 测速反馈','高度反馈 → C28x 浮点运算 → 四电机共同推力'];
+const notes=['每轮依次经过绿灯、2 秒黄灯和 1 秒全红。两个方向交替放行。','用 F28335 搭建鼓风机教学控制器。霍尔反馈按每转两脉冲建模。','单轴教学模型用高度误差和垂直速度计算推力。持续扰动会带来稳态误差。'];
 const ns='http://www.w3.org/2000/svg';
 function el(tag,attrs,parent){let n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent.append(n);return n}
 const lights=['782 550','801 601'].map(v=>svg.querySelector('g[transform="translate('+v+')"] circle'));
@@ -4543,18 +4543,17 @@ function close(){if(selected<0)return;cancelAnimationFrame(frame);restore.revers
 function aim(){if(selected<0)return;let [x,y]=pins[selected],fit=Math.min(svg.clientWidth/1600,svg.clientHeight/1000),z=selected===2?3.3:selected===1?3:2.1;if(selected===2)y-=30;
 svg.style.transform='translate3d('+((800-x)*fit*z)+'px,'+((500-y)*fit*z)+'px,0) scale('+z+')'}
 function open(i){close();window.__demo.deselect();document.body.classList.remove('inspector-open');placePanel();selected=i;elapsed=held=velocity=height=press=0;pos=.45;last=performance.now();aim();panel.hidden=false;
-panel.innerHTML='<button class="leave">返回总览</button><h2>'+names[i]+'</h2><div class="pcb"><button aria-label="查看 F28335 芯片配置">TMS320<br>F28335</button></div><p>'+chain[i]+'</p><details><summary>芯片配置与控制原理</summary><p>'+notes[i]+'</p><p>教学配置 · SYSCLKOUT 150 MHz。'+(i===0?'Timer0 周期 10 ms。':'TBCLK 37.5 MHz，向上计数，TBPRD = 7499，载波 5 kHz。')+'</p></details><label>'+['绿灯时间','电机占空比','目标高度'][i]+' <b></b><input type="range" min="'+[3,20,1][i]+'" max="'+[15,95,8][i]+'" value="'+[7,65,4][i]+'"></label><label><input type="checkbox"> '+['夜间黄闪','锁窗','持续下洗扰动'][i]+'</label>'+(i===1?'<button data-dir="1">按住升窗</button> <button data-dir="-1">按住降窗</button>':'')+'<output></output>';
+panel.innerHTML='<button class="leave">返回总览</button><h2>'+names[i]+'</h2><div class="pcb"><button aria-label="查看 F28335 芯片配置">TMS320<br>F28335</button></div><p>'+chain[i]+'</p><details><summary>芯片配置与控制原理</summary><p>'+notes[i]+'</p><p>教学配置 · SYSCLKOUT 150 MHz。'+(i===0?'Timer0 周期 10 ms。':'TBCLK 37.5 MHz，向上计数，TBPRD = 7499，载波 5 kHz。')+'</p></details><label>'+['绿灯时间','目标转速','目标高度'][i]+' <b></b><input type="range" min="'+[3,600,1][i]+'" max="'+[15,2400,8][i]+'" value="'+[7,1500,4][i]+'"></label><label><input type="checkbox"> '+['夜间黄闪','增加风道负载','持续下洗扰动'][i]+'</label>'+'<output></output>';
 q('.leave').onclick=close;q('.pcb button').onclick=()=>{q('details').open=!q('details').open};
-panel.querySelectorAll('[data-dir]').forEach(b=>{const down=()=>{press=Number(b.dataset.dir);held=0};b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);down()};b.onpointerup=b.onlostpointercapture=b.onblur=()=>press=0;b.onkeydown=e=>{if(!e.repeat&&['Enter',' '].includes(e.key)){e.preventDefault();down()}};b.onkeyup=()=>press=0});
 let glass,air;
 if(i===0){lights.forEach(n=>css(n,'fill','#ff665b'));cars.forEach(n=>{css(n,'transform','translate(0px,0px)');css(n,'opacity','1')});svg.querySelectorAll('.vehicle-link').forEach(n=>css(n,'opacity','0'))}
-if(i===1){const car=cars[0];css(car,'transform','translate(0px,0px)');css(car,'opacity','1');svg.querySelectorAll('.vehicle-link').forEach(n=>css(n,'opacity','0'));glass=el('polygon',{points:'710.5,510 721.2,516.2 721.2,520.3 710.5,514.2',fill:'#a8ecf3'},car);restore.push(()=>glass.remove())}
+if(i===1){const car=cars[0];css(car,'transform','translate(0px,0px)');css(car,'opacity','1');svg.querySelectorAll('.vehicle-link').forEach(n=>css(n,'opacity','0'));const cut=el('g',{transform:'translate(714 515)'},car);el('circle',{r:8,fill:'#14272a',stroke:'#d4bb82','stroke-width':1},cut);glass=el('g',{},cut);for(let n=0;n<7;n++)el('ellipse',{cx:3.6,cy:0,rx:3.3,ry:1.25,fill:'#a9d3c2',transform:'rotate('+n*360/7+')'},glass);restore.push(()=>cut.remove())}
 if(i===2){css(drone.closest('.layer-coverage'),'opacity','1');air=el('g',{},drone.parentNode);drone.before(air);air.append(drone);restore.push(()=>{air.before(drone);air.remove()});}
 let stage=0,age=0,pedestrians=false,requested=false,nextSide=0,night=false;
-let obstacle=false,retreat=0,blocked=false,samples=[],sampleAge=0;
+let tachPhase=0,lastEdge=0,capture=0,measured=0,rpm=0,integral=0,fanAngle=0,closedLoop=false,fanStep=0,samples=[],sampleAge=0;
 const lesson=document.createElement('section');lesson.style.cssText='border-top:1px solid #34505a;margin-top:12px;padding-top:10px';
-lesson.innerHTML=['<button class="action">行人请求过街</button><p>按键提交请求，当前绿灯至少保持 3 秒，再经黄灯、全红进入行人专用相位。</p>',
-'<button class="action" aria-pressed="false">放置模拟障碍物</button><p>在半开车窗放入障碍物，再按住升窗。观察遇阻后自动下降，再次升窗需先松键。</p>',
+lesson.innerHTML=['<h3>按下过街键，为什么还要等？</h3><button class="action">行人请求过街</button><p>按键提交请求，当前绿灯至少保持 3 秒，再经黄灯、全红进入行人专用相位。</p>',
+'<h3>风道负载变大，转速还能保持吗？</h3><button class="action">施加负载</button><p>先观察固定占空比下的转速，再接入反馈，比较负载相同时 PWM 和转速的变化。</p>',
 '<label>飞控策略 <select class="mode"><option>高度比例 + 速度阻尼</option><option>仅高度比例</option></select></label><p>切换策略并改变目标高度，比较超调和收敛。金线为目标高度，青线为实测高度，最近 12 秒。</p><canvas width="284" height="80" style="width:100%;background:#0c2027" aria-label="高度响应曲线"></canvas>'][i]+'<output class="feedback"></output>';
 panel.append(lesson);
 const settingInput=q("input[type=range]"),optionInput=q("input[type=checkbox]"),liveReadout=q("output");
@@ -4616,8 +4615,22 @@ if(i===2){
 }
 const feedback=lesson.querySelector('.feedback'),action=lesson.querySelector('.action');
 if(i===0)action.onclick=()=>{if(!night&&!pedestrians){requested=true;action.disabled=true;feedback.textContent='请求已锁存，等待安全放行'}};
-if(i===1)action.onclick=()=>{obstacle=!obstacle;action.setAttribute('aria-pressed',obstacle);action.textContent=obstacle?'移走障碍物':'放置模拟障碍物'};
-function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now;elapsed+=dt;const v=+settingInput.value,check=optionInput.checked;q('label b').textContent=v+[' s',' %',' m'][i];
+let displayTime=0,history=[],cycleObserved=false;
+function traceBench(values,labels,dt){
+ displayTime+=dt;if(displayTime<.08)return;displayTime=0;history.push(values);if(history.length>150)history.shift();
+ const plot=lesson.querySelector('canvas'),g=plot.getContext('2d');g.fillStyle='#091c22';g.fillRect(0,0,360,138);
+ ['#e8bc78','#70dfcb','#9fb6ff'].forEach((color,j)=>{const base=40+j*44;g.fillStyle=color;g.font='11px sans-serif';g.fillText(labels[j],5,base-23);g.strokeStyle='#335056';g.beginPath();g.moveTo(0,base);g.lineTo(360,base);g.stroke();g.strokeStyle=color;g.lineWidth=2;g.beginPath();history.forEach((row,n)=>{let x=360-(history.length-1-n)*2.4,y=base-19*row[j];if(n)g.lineTo(x,y);else g.moveTo(x,y)});g.stroke()});
+ if(i===1&&lesson.querySelector('select').selectedIndex===1){const duty=values[2];g.fillStyle='#091c22';g.fillRect(0,0,360,138);g.fillStyle='#e9cf91';g.fillText('TBCTR / CMPA',5,15);g.fillText('ePWM1A · 5 kHz',5,85);g.strokeStyle='#b18ac4';g.beginPath();g.moveTo(0,68-46*duty);g.lineTo(360,68-46*duty);g.stroke();for(let ch=0;ch<2;ch++){g.strokeStyle=ch?'#70dfcb':'#e8bc78';g.beginPath();for(let x=0;x<360;x++){let a=x%90/90,y=ch?(a<duty?100:128):68-46*a;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}}
+ const probe=lesson.querySelector('.signal-dot');probe.setAttribute('cx',String(26+302*((elapsed%2)/2)));
+}
+if(i<2){
+ q('details').remove();q('.pcb button').onclick=()=>lesson.scrollIntoView({block:'nearest'});
+ const parts=i===0?['Timer0','C28x','GPIO']:['eCAP','C28x','ePWM'];
+ const figure=document.createElement('div');figure.className='scope-screen';
+ figure.innerHTML='<b>F28335 · 信号通路</b><svg viewBox="0 0 360 65" role="img" aria-label="芯片工作顺序"><path d="M26 41H328" stroke="#718a78" stroke-width="3"/>'+parts.map((n,j)=>'<text x="'+[26,177,328][j]+'" y="22" text-anchor="middle" fill="#e5d6b3" font-size="15">'+n+'</text><circle cx="'+[26,177,328][j]+'" cy="41" r="5" fill="#80a59d"/>').join('')+'<circle class="signal-dot" cy="41" r="6" fill="#ffcb79"/></svg><canvas width="360" height="138" style="height:auto" aria-label="最近十二秒信号记录"></canvas><small>最近 12 秒 · '+(i===0?'Timer0 实验 3.3 / LED 实验 4.2':'ICETEK 实验 3.7 PWM、4.6 直流电机；eCAP 采用每转两脉冲的教学设定')+'</small>';lesson.append(figure);if(i===1){const pick=document.createElement('select');pick.setAttribute('aria-label','示波器视图');pick.innerHTML='<option>转速与负载响应 · 12 s</option><option>PWM 引脚 · 0.8 ms</option>';figure.querySelector('canvas').before(pick)}
+}
+if(i===1)action.onclick=()=>{fanStep=(fanStep+1)%3;optionInput.checked=fanStep!==0;closedLoop=fanStep===2;integral=0;action.textContent=['施加负载','接入转速反馈','恢复空载开环'][fanStep]};
+function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now;elapsed+=dt;const v=+settingInput.value,check=optionInput.checked;q('label b').textContent=v+[' s',' rpm',' m'][i];
 if(i===0){let half=v+3;
 if(check!==night){night=check;stage=2;age=0;requested=pedestrians=false;nextSide=0}
 age+=dt;
@@ -4626,18 +4639,22 @@ if(age>=duration){age=0;if(pedestrians){pedestrians=false;stage=2}else if(stage=
 let c=stage===0?2:stage===1?1:0,a=nextSide===0?c:0,b=nextSide===1?c:0;
 if(night)a=b=Math.floor(elapsed*2)%2?1:3;
 action.disabled=night||pedestrians||requested;feedback.textContent=night?'夜间黄闪 · 行人请求停用':pedestrians?'行人放行 · 双向红灯 · 剩余 '+Math.ceil(4-age)+' s':requested?'行人请求已锁存 · 等待全红':'行人等待 · '+['车辆放行','黄灯过渡','全红清空'][stage];
+if(pedestrians)cycleObserved=true;
+if(cycleObserved&&!pedestrians&&!requested&&!night)feedback.textContent+=' · 本次过街已完成';
+traceBench([Number(a===2),Number(b===2),Number(pedestrians)],['南北绿灯 GPIO','东西绿灯 GPIO','行人放行 GPIO'],dt);
 let u=(nextSide?half:0)+(stage===0?Math.min(age,v):stage===1?v+age:v+2+age);
 cars.forEach((car,j)=>{const local=(u+(j?half:0))%(2*half),goTime=Math.max(1,v-1);
 let x=local<goTime?760+126*local/goTime:local<half?886:708+52*Math.min(1,(local-half)/Math.max(1,v-1));if(check||pedestrians)x=j?748:760;
 const dx=x-[720.91,881.99][j];car.style.transform='translate('+dx+'px,'+(dx*(j?-.57735:.57735))+'px)';car.style.opacity=check?'1':String(local>goTime?Math.min(1,Math.abs(local-half)*2):1)});
 [a,b].forEach((val,j)=>lights[j].style.fill=['#ff665b','#ffc95e','#66fab4','#283630'][val]);liveReadout.textContent='南北 '+['红','黄','绿','灭'][a]+' · 东西 '+['红','黄','绿','灭'][b]+' ｜ Timer0 '+Math.floor(elapsed*100)+' tick'}
-if(i===1){held=press?held+dt:0;if(!press)blocked=false;
-let d=held>=.03&&!check&&!blocked?press:0;
-if(check)retreat=0;
-if(d>0&&obstacle&&pos>=.6&&retreat<=0){retreat=.9;blocked=true}
-if(retreat>0){d=-1;retreat=Math.max(0,retreat-dt)}
-feedback.textContent=retreat>0?'防夹触发 · 自动回退':blocked?'已停机 · 请松开按键':check?'车窗锁优先 · 驱动禁止':press&&held<.03?'消抖计时中':pos>=1?'上限位有效':pos<=0?'下限位有效':obstacle?'模拟障碍位于 60% 行程':'防夹监测就绪';
-if(pos>=1&&d>0||pos<=0&&d<0)d=0;pos=Math.min(1,Math.max(0,pos+d*dt*v/180));const top=4*(1-pos);glass.setAttribute('points','710.5,'+(510+top)+' 721.2,'+(516.2+top)+' 721.2,520.3 710.5,514.2');liveReadout.textContent='GPIO 按键 '+(press?'低':'高')+' ｜ CMPA '+(d?Math.round(7500*v/100):0)+' ｜ 玻璃 '+Math.round(pos*100)+'% · '+(check?'锁止':d>0?'上升':d<0?'下降':'停止')}
+if(i===1){const target=v,error=target-measured;
+if(closedLoop)integral=Math.max(-.35,Math.min(.45,integral+error*dt*.00055));
+let duty=Math.min(1,Math.max(0,target/3200+(closedLoop?error*.00022+integral:0)));
+rpm+=(3200*duty*(check ? .76 : 1)-rpm)*(1-Math.exp(-dt*2));fanAngle=(fanAngle+rpm*dt*.15)%360;glass.setAttribute('transform','rotate('+fanAngle+')');
+tachPhase+=rpm*dt/30;while(tachPhase>=1){tachPhase--;const edge=elapsed-tachPhase*30/Math.max(1,rpm);if(lastEdge){capture=Math.max(1,Math.round((edge-lastEdge)*150000000));measured=4500000000/capture}lastEdge=edge}
+const us=capture/150;feedback.textContent=(closedLoop?'闭环 PI 补偿':'开环驱动')+' · 转速误差 '+Math.round(target-measured)+' rpm · 霍尔脉冲周期 '+(us/1000).toFixed(1)+' ms';
+liveReadout.textContent='实测 '+Math.round(measured)+' rpm ｜ 占空比 '+Math.round(duty*100)+'% ｜ CMPA '+Math.round(7500*duty);
+traceBench([target/3200,measured/3200,duty],['目标转速 / 3200 rpm','霍尔反馈 / 3200 rpm','ePWM 占空比'],dt)}
 if(i===2){guideTick(dt);clock+=dt;if(!manual&&clock>=1.6){clock=0;debugStep(autoStage);autoStage=(autoStage+1)%4}
 const v=command;let error=v-height,damped=lesson.querySelector('.mode').selectedIndex===0;
 let thrust=Math.min(1,Math.max(0,.5+.15*error-(damped ? .12*velocity : 0)));velocity+=(19.62*(thrust-.5)-.65*velocity-(check?1.4:0))*dt;height+=velocity*dt;if(height<0){height=0;velocity=0}air.setAttribute('transform','translate(0 '+(-height*9)+')');
