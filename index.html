@@ -748,8 +748,11 @@ button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   .modal-body{max-height:76vh}
 }
 
-.scene-svg { transform-origin: center; transition: transform 1.6s cubic-bezier(.35,.05,.25,1); }
-.scene.camera-exit { visibility: visible; }
+.scene-svg { transform: translate3d(0,0,0); transform-origin: center; transition: transform 1.6s cubic-bezier(.30,.08,.23,1); }
+.scene.is-active .scene-svg, .scene.camera-exit .scene-svg { will-change: transform, opacity; }
+.scene.camera-exit { visibility: visible; opacity: 1; transform: none; transition: none; }
+.scene.camera-enter { z-index: 1; transition: none; }
+.scene.camera-moving .scene-svg * { animation-play-state: paused !important; }
 .stage:has(.scene[data-scene="city"].is-active) .stage-bg {
   background: radial-gradient(ellipse at 52% 58%, #3d3427, #1b1a16 57%, #0a100f 91%);
 }
@@ -3283,6 +3286,20 @@ const AI_QA_EXTRA = [
   let focusId = null;
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const activeScene = () => $(".scene.is-active");
+  const cameraTimers = new WeakMap();
+
+  function holdSceneArtwork(scene, duration) {
+    if (motion.matches) return;
+    const svg = $(".scene-svg", scene);
+    clearTimeout(cameraTimers.get(scene));
+    scene.classList.add("camera-moving");
+    svg.pauseAnimations();
+    cameraTimers.set(scene, setTimeout(() => {
+      scene.classList.remove("camera-moving");
+      svg.unpauseAnimations();
+      cameraTimers.delete(scene);
+    }, duration));
+  }
 
   function cameraPose(scene, id, min = 1.38, max = 2.55) {
     const svg = $(".scene-svg", scene);
@@ -3301,13 +3318,18 @@ const AI_QA_EXTRA = [
     )));
     const x = (view.x + view.width / 2 - center.x) * fit * zoom;
     const y = (view.y + view.height / 2 - center.y) * fit * zoom;
-    return `translate(${x}px, ${y}px) scale(${zoom})`;
+    return `translate3d(${x}px, ${y}px, 0) scale(${zoom})`;
   }
 
   function setCameraFocus(id) {
     focusId = id;
     const scene = activeScene();
-    if (scene) $(".scene-svg", scene).style.transform = id ? cameraPose(scene, id) : "";
+    if (!scene) return;
+    const svg = $(".scene-svg", scene);
+    const target = id ? cameraPose(scene, id) : "";
+    if (svg.style.transform === target) return;
+    holdSceneArtwork(scene, 1630);
+    svg.style.transform = target;
   }
 
   function animateDrill(from, to, id) {
@@ -3318,17 +3340,23 @@ const AI_QA_EXTRA = [
     const end = cameraPose(from, id, 3.1, 3.6);
     const timing = { duration: 1750, easing: "cubic-bezier(.35,.05,.25,1)" };
     from.classList.add("camera-exit");
+    to.classList.add("camera-enter");
+    holdSceneArtwork(from, 1780);
+    holdSceneArtwork(to, 1780);
     const outgoing = oldSvg.animate([
       { transform: start, opacity: 1 },
-      { transform: end, opacity: 1, offset: .45 },
+      { transform: end, opacity: .25, offset: .78 },
       { transform: end, opacity: 0 }
     ], timing);
     newSvg.animate([
       { transform: "scale(.82)", opacity: 0 },
-      { transform: "scale(.82)", opacity: 0, offset: .24 },
+      { transform: "scale(.82)", opacity: 0, offset: .20 },
       { transform: "scale(1)", opacity: 1 }
     ], timing);
-    outgoing.finished.finally(() => from.classList.remove("camera-exit")).catch(() => {});
+    outgoing.finished.finally(() => {
+      from.classList.remove("camera-exit");
+      to.classList.remove("camera-enter");
+    }).catch(() => {});
     return true;
   }
 
