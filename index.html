@@ -1715,37 +1715,35 @@ polygon points="1028.63,384.00 744.71,427.92 738.79,412.25 735.47,396.33 734.76,
   </g>
 
   <!-- ===== 隧道筒体 · 透视收窄圆柱（近端大、远端小，遮挡桶内列车与轨道） ===== -->
-  <g class="tunnel-dark" transform="translate(330,813) rotate(-20)">
-    <g clip-path="url(#tun-clip)">
-      <!-- 筒身（桶型·两端等大·浅灰外壳） -->
-      <path d="M-220,-48 L0,-48 L0,12 L-220,12 Z" fill="url(#tun-body)"/>
-      <path d="M-220,-46 L0,-46" stroke="rgba(255,255,255,0.5)" stroke-width="1.4"/>
-      <path d="M-220,-30 L0,-30 M-220,-14 L0,-14" stroke="rgba(120,134,142,0.45)" stroke-width="1" stroke-dasharray="3 5"/>
-      <!-- 近端洞口（隧道入口：浅灰洞门 + 深色洞内；下端按路面裁切为拱形） -->
-      <ellipse cx="-220" cy="-18" rx="30" ry="30" fill="url(#pipe-wall)"/>
-      <ellipse cx="-220" cy="-18" rx="22" ry="22" fill="url(#tun-hole)"/>
-      <ellipse cx="-220" cy="-18" rx="30" ry="30" fill="none" stroke="rgba(120,134,142,0.7)" stroke-width="2"/>
-      <ellipse cx="-220" cy="-18" rx="22" ry="22" fill="none" stroke="rgba(70,88,96,0.6)" stroke-width="1.1"/>
+  
+    <g class="tunnel-dark" transform="translate(330,813) rotate(-20)">
+      <defs>
+        <linearGradient id="rail-cut-rock" x2=".32" y2="1">
+          <stop stop-color="#476168"/><stop offset=".48" stop-color="#344c53"/><stop offset="1" stop-color="#1e333c"/>
+        </linearGradient>
+        <mask id="rail-portal-opening" maskUnits="userSpaceOnUse" x="-280" y="-150" width="340" height="190">
+          <rect x="-280" y="-150" width="340" height="190" fill="white"/>
+          <path d="M-236 10 L-236 -9 C-236 -45 -208 -55 -205 -20 L-204 9 Z" fill="black"/>
+        </mask>
+      </defs>
+      <g mask="url(#rail-portal-opening)">
+        <path d="M-253 9 Q-249 -17 -235 -48 Q-222 -66 -208 -70 L-184 -92 Q-170 -96 -159 -91 L-136 -104 Q-119 -115 -99 -102 L-74 -96 Q-44 -93 -32 -66 L-12 -44 Q-3 -27 4 7 L-4 14 Q-66 19 -110 14 L-190 16Z" fill="url(#rail-cut-rock)"/>
+        <path d="M-231 -48 L-208 -70 -184 -92 -159 -91 -179 -71 -195 -62Z M-139 -101 L-99 -102 -74 -96 -53 -77 -92 -86Z" fill="#618080" opacity=".38"/>
+        <path d="M-178 -69 l-13 21 7 9 -14 23 M-108 -79 l-13 17 5 14 -12 18 M-47 -64 l-8 12 9 19" fill="none" stroke="#223a42" stroke-width="2" opacity=".65"/>
+        <path d="M-246 9 L-242 -22 Q-238 -54 -217 -52 Q-200 -50 -198 -25 L-193 12Z" fill="#5e706e"/>
+      </g>
+      <path d="M-236 10 L-236 -9 C-236 -45 -208 -55 -205 -20 L-204 9 Z" fill="#08171e" opacity=".46"/>
+      <path d="M-236 10 L-236 -9 C-236 -45 -208 -55 -205 -20 L-204 9" fill="none" stroke="#304447" stroke-width="11"/><path d="M-236 10 L-236 -9 C-236 -45 -208 -55 -205 -20 L-204 9" fill="none" stroke="#89948a" stroke-width="6"/>
+      <path d="M-236 1 l-13 9 v5 l13 -4Z M-204 0 l12 9 v5 l-13 -4Z" fill="#647573" stroke="#394c50"/>
     </g>
-  </g>
 
   <!-- ===== X 光透视层（阴影透视图） ===== -->
   <g class="tunnel-xray">
     <ellipse cx="330" cy="813" rx="152" ry="112" fill="url(#xray-glow)" transform="rotate(-20 330 813)"/>
     <g transform="translate(330,813) rotate(-20)">
-      <g clip-path="url(#tun-clip)">
-        <!-- 筒身线框（桶型·两端等大） -->
-        <path d="M-220,-48 L0,-48 L0,12 L-220,12 Z" fill="rgba(67,232,255,0.08)" stroke="#43e8ff" stroke-width="1.5"/>
-        <!-- 纵向肋（桶身等分线） -->
-        <path d="M-220,-30 L0,-30 M-220,-14 L0,-14" stroke="rgba(67,232,255,0.28)" stroke-width="1" stroke-dasharray="4 4"/>
-        <!-- 远端洞口线框（与近端等大） -->
-        <ellipse cx="0" cy="-18" rx="30" ry="30" fill="none" stroke="#43e8ff" stroke-width="2.1"/>
-        <ellipse cx="0" cy="-18" rx="22" ry="22" fill="none" stroke="rgba(67,232,255,0.6)" stroke-width="1.1" stroke-dasharray="5 4"/>
-        <!-- 近端洞口线框（入口 X 光轮廓；下端按路面裁切为拱形） -->
-        <ellipse cx="-220" cy="-18" rx="30" ry="30" fill="none" stroke="#43e8ff" stroke-width="1.8"/>
-        <ellipse cx="-221" cy="-18" rx="22" ry="22" fill="none" stroke="rgba(67,232,255,0.5)" stroke-width="1.1" stroke-dasharray="5 4"/>
-        <rect class="xray-scan" x="-220" y="-48" width="220" height="14" fill="rgba(67,232,255,0.13)"/>
-      </g>
+      <path d="M-220 -36 Q-117 -37 -1 -33 M-221 5 Q-120 8 2 5" fill="none" stroke="#68adc0" stroke-width="1.8" stroke-dasharray="6 4"/>
+      <path d="M-218 -24 Q-121 -25 -1 -22" fill="none" stroke="#63efd0" stroke-width="2.4"/>
+    <path d="M-236 10 L-236 -9 C-236 -45 -208 -55 -205 -20 L-204 9" transform="translate(0)" fill="none" stroke="#83c6d1" stroke-width="1.4" opacity=".7"/><path d="M-236 10 L-236 -9 C-236 -45 -208 -55 -205 -20 L-204 9" transform="translate(55)" fill="none" stroke="#83c6d1" stroke-width="1.4" opacity=".7"/><path d="M-236 10 L-236 -9 C-236 -45 -208 -55 -205 -20 L-204 9" transform="translate(110)" fill="none" stroke="#83c6d1" stroke-width="1.4" opacity=".7"/><path d="M-236 10 L-236 -9 C-236 -45 -208 -55 -205 -20 L-204 9" transform="translate(165)" fill="none" stroke="#83c6d1" stroke-width="1.4" opacity=".7"/><path d="M-236 10 L-236 -9 C-236 -45 -208 -55 -205 -20 L-204 9" transform="translate(220)" fill="none" stroke="#83c6d1" stroke-width="1.4" opacity=".7"/>
     </g>
 
     <g transform="translate(210,648)">
