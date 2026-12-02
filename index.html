@@ -4512,6 +4512,7 @@ const AI_QA_EXTRA = [
 @media(min-width:981px){#inspector{position:relative}}@media(max-width:980px){#inspector{position:fixed;grid-area:auto}}.pcb button{outline:4px dashed #a5a599;outline-offset:1px}.pcb:before,.pcb:after{position:absolute;top:45%;font:10px monospace;color:#a7ca99}.pcb:before{content:"J1 / IN";left:4px}.pcb:after{content:"OUT / J2";right:4px}.dsp-city-nav{display:flex;gap:5px;flex-wrap:wrap;margin:9px 0 14px}.dsp-city-nav button,.city-console button{cursor:pointer;border:1px solid #697460;background:#243738;color:#f9e1ab;border-radius:5px;padding:7px 9px;font:600 13px system-ui}.city-console{position:absolute;inset:48px 0 0;background:#0b1920;z-index:5;overflow:auto;padding:16px;color:#cad8d8}.city-console[hidden]{display:none}.city-console h2{font-size:19px;margin:0 0 8px;color:#f7e5ba}.city-console label{display:block;font-size:14px;margin:12px 0}.city-console input[type=range]{display:block;width:100%;accent-color:#efbd77}.city-console p{font-size:13px;line-height:1.6}.city-console output{color:#8aefd0;display:block;font:14px/1.65 monospace;margin:9px 0}.pcb{position:relative;display:grid;place-items:center;min-height:118px;border-radius:8px;border:1px solid #466b5a;background:repeating-linear-gradient(42deg,transparent 0 15px,#75927d24 16px 17px,transparent 19px),#1d4538}.pcb button{position:relative;background:linear-gradient(135deg,#454a45,#1a2020);border:3px solid #9b9a80;box-shadow:0 5px 9px #0a211b,inset 0 0 0 4px #292f2b;color:#f0e5ca;padding:13px 17px;font:600 15px monospace}.pcb button:before{content:'●';position:absolute;left:4px;top:2px;font-size:8px;color:#b9b2a0}.city-console details{margin:8px 0;color:#d6d8bd}.city-console summary{cursor:pointer}.city-console .leave{float:right}.lab-pin{cursor:pointer;outline:none}.lab-pin:hover rect,.lab-pin:focus rect{stroke:#fff;stroke-width:2.5}.city-console button:active{background:#52624c}.city-console button{touch-action:manipulation}
 @media(max-width:980px){.city-console{position:fixed;inset:auto 2vw 4px;max-height:43dvh;z-index:80;border:1px solid #4a665f;border-radius:9px}.city-console .pcb{min-height:76px}}
 .bench-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.lab-board{padding:9px;border:1px solid #638879;border-radius:7px;background:repeating-linear-gradient(28deg,#24453d 0 12px,#295347 13px 14px)}.lab-board b,.lab-board samp{display:block}.lab-board strong{background:#222b2a;border:2px dashed #ada88a;color:#e9d6aa;padding:6px;display:inline-block;font:12px monospace;margin:7px 0}.lab-board samp{color:#aeefd1;font:12px/1.65 monospace;white-space:pre-line}.city-console .bench label{margin:6px 0}.bench select{color:#d5e9dc;background:#20353b}.bench progress{width:100%}.bench small{color:#b5cdc0}.scene .uav-air{pointer-events:all;cursor:zoom-in}
+.scope-screen{border:1px solid #53736b;background:#081b20;border-radius:6px;padding:8px;margin:10px 0}.scope-screen select{max-width:100%;margin:4px 0}.scope-screen canvas{width:100%;height:106px;display:block}.chip-path{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.chip-path span{padding:5px;color:#93aaa5;background:#203332;border:1px solid #41534c;border-radius:3px;font:12px monospace}.chip-path .on{border-color:#edc77e;color:#ffe1a3;background:#444133}.micro-detail{min-height:3em;margin:4px 0}
 </style>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
@@ -4558,7 +4559,8 @@ lesson.innerHTML=['<button class="action">行人请求过街</button><p>按键�
 panel.append(lesson);
 const settingInput=q("input[type=range]"),optionInput=q("input[type=checkbox]"),liveReadout=q("output");
 let adcCode=2048,tx=null,rx=null,command=4,seq=0,applied=0,clock=0,bench,stepStage=0,manual=false;
-function debugStep(stage){
+let lastStage=-1,autoStage=0,scopeClock=0,voltageTrace=[],sampleTrace=[],probeTick=0;
+function debugStep(stage){lastStage=stage;
  const volts=Number(bench.querySelector('.volts').value);
  if(stage===0)adcCode=Math.min(4095,Math.floor(volts/3*4096));
  if(stage===1){tx=adcCode;seq++}
@@ -4571,9 +4573,14 @@ if(i===2){
  bench=document.createElement('section');bench.className='bench';
  bench.innerHTML='<h3>双 DSP 联调台</h3><div class="bench-pair"><div class="lab-board"><b>地面指令板</b><strong>F28335 · A</strong><samp class="probe-a"></samp></div><div class="lab-board"><b>机载控制板</b><strong>F28335 · B</strong><samp class="probe-b"></samp></div></div><label>地面旋钮 · ADCINA0 <span class="vread"></span><input class="volts" aria-label="地面旋钮电压" type="range" min="0" max="3" value="1.50" step=".01"></label><label><input class="wire" type="checkbox" checked> 接通模拟 SCI 链路 · A TX → B RX</label><label>调试方式 <select class="debugmode"><option>连续运行</option><option>单步调试</option></select></label><button class="next" disabled>单步执行</button><output class="stepinfo"></output><details><summary>实验步骤与手册依据</summary><p>① 选择单步，旋钮调至 1.50 V，执行采样。12 位 ADC 得到 2048，左对齐结果寄存器为 0x8000，右移 4 位取回采样码。</p><p>② 执行发送。地面板通过 SCI 依次发送高、低两个字节。断开链路再执行接收，机载板保持上次有效值。接通后再接收、更新目标，比较两板的读数。</p><p>③ 把旋钮调至 2.25 V，重复四步。目标约为 6 m。观察目标与实测高度之差如何改变 CMPA，切换速度阻尼并比较曲线。</p><p>依据：ICETEK 指导书 3.4 模数转换（第 99 页）、3.6 异步串口（第 106 页）、3.7 PWM 输出（第 109 页）；本科生指导书 3.4（第 81 页）。双板通信为教学模型，0–8 m 的映射和保持上次指令是本实验设定。</p></details>';
  panel.insertBefore(bench,panel.querySelector('details'));
+ const instrument=document.createElement('section');instrument.className='scope-screen';
+ instrument.innerHTML='<b>片上信号探针</b><div class="chip-path"><span>A · ADC / RESULT</span><span>A · SCI TX 移位</span><span>B · SCI RX 缓冲</span><span>B · C28x / ePWM</span></div><p class="micro-detail"></p><label>示波器通道 <select class="probe"><option value="0">ADC 输入与采样保持</option><option value="1">SCI TX 与 RX 引脚</option><option value="2">ePWM 计数器与输出</option></select></label><canvas width="480" height="152" aria-label="所选通道的波形"></canvas><small class="axis"></small>';
+ bench.querySelector('.bench-pair').after(instrument);
+ bench.querySelector('.probe').onchange=()=>{scopeClock=1};
+
  const stages=['采样 ADC','发送双字节','接收并拼接','更新高度目标'];
- bench.querySelector('.debugmode').onchange=e=>{manual=e.target.selectedIndex===1;stepStage=0;bench.querySelector('.next').disabled=!manual;bench.querySelector('.stepinfo').textContent=manual?'下一步：采样 ADC。飞控继续执行上次目标。':'连续采样与通信中'};
- bench.querySelector('.next').onclick=()=>{debugStep(stepStage);let done=stages[stepStage];if(stepStage===2&&!bench.querySelector('.wire').checked)done+='：链路断开，保持原值';stepStage=(stepStage+1)%4;bench.querySelector('.stepinfo').textContent=done+' ｜ 下一步：'+stages[stepStage]};
+ bench.querySelector('.debugmode').onchange=e=>{manual=e.target.selectedIndex===1;stepStage=autoStage=0;bench.querySelector('.next').disabled=!manual;bench.querySelector('.stepinfo').textContent=manual?'下一步：采样 ADC。飞控继续执行上次目标。':'连续采样与通信中'};
+ bench.querySelector('.next').onclick=()=>{debugStep(stepStage);bench.querySelector('.probe').value=String([0,1,1,2][stepStage]);scopeClock=1;let done=stages[stepStage];if(stepStage===2&&!bench.querySelector('.wire').checked)done+='：链路断开，保持原值';stepStage=(stepStage+1)%4;bench.querySelector('.stepinfo').textContent=done+' ｜ 下一步：'+stages[stepStage]};
 }
 const feedback=lesson.querySelector('.feedback'),action=lesson.querySelector('.action');
 if(i===0)action.onclick=()=>{if(!night&&!pedestrians){requested=true;action.disabled=true;feedback.textContent='请求已锁存，等待安全放行'}};
@@ -4599,12 +4606,44 @@ if(d>0&&obstacle&&pos>=.6&&retreat<=0){retreat=.9;blocked=true}
 if(retreat>0){d=-1;retreat=Math.max(0,retreat-dt)}
 feedback.textContent=retreat>0?'防夹触发 · 自动回退':blocked?'已停机 · 请松开按键':check?'车窗锁优先 · 驱动禁止':press&&held<.03?'消抖计时中':pos>=1?'上限位有效':pos<=0?'下限位有效':obstacle?'模拟障碍位于 60% 行程':'防夹监测就绪';
 if(pos>=1&&d>0||pos<=0&&d<0)d=0;pos=Math.min(1,Math.max(0,pos+d*dt*v/180));const top=4*(1-pos);glass.setAttribute('points','710.5,'+(510+top)+' 721.2,'+(516.2+top)+' 721.2,520.3 710.5,514.2');liveReadout.textContent='GPIO 按键 '+(press?'低':'高')+' ｜ CMPA '+(d?Math.round(7500*v/100):0)+' ｜ 玻璃 '+Math.round(pos*100)+'% · '+(check?'锁止':d>0?'上升':d<0?'下降':'停止')}
-if(i===2){clock+=dt;if(!manual&&clock>=.1){clock=0;for(let st=0;st<4;st++)debugStep(st)}
+if(i===2){clock+=dt;if(!manual&&clock>=.35){clock=0;debugStep(autoStage);autoStage=(autoStage+1)%4}
 const v=command;let error=v-height,damped=lesson.querySelector('.mode').selectedIndex===0;
 let thrust=Math.min(1,Math.max(0,.5+.15*error-(damped ? .12*velocity : 0)));velocity+=(19.62*(thrust-.5)-.65*velocity-(check?1.4:0))*dt;height+=velocity*dt;if(height<0){height=0;velocity=0}air.setAttribute('transform','translate(0 '+(-height*9)+')');
 sampleAge+=dt;if(sampleAge>=.1){sampleAge=0;samples.push([v,height]);if(samples.length>120)samples.shift();const g=lesson.querySelector('canvas').getContext('2d');g.clearRect(0,0,284,80);
 for(let j=0;j<2;j++){g.strokeStyle=j?'#63e8d1':'#f4cb88';g.beginPath();samples.forEach((pt,n)=>{let x=n*284/119,y=76-6*pt[j];if(n)g.lineTo(x,y);else g.moveTo(x,y)});g.stroke()}}
 const hex=n=>n.toString(16).toUpperCase().padStart(2,'0');
+scopeClock+=dt;probeTick+=dt;
+if(probeTick>=.05){probeTick=0;voltageTrace.push(Number(bench.querySelector('.volts').value)/3);sampleTrace.push(adcCode/4095);if(voltageTrace.length>100){voltageTrace.shift();sampleTrace.shift()}}
+if(scopeClock>=.08){
+ scopeClock=0;
+ const connected=bench.querySelector('.wire').checked;
+ const desc=['采样保持电路锁存输入电压，12 位 ADC 将结果左对齐写入 ADCRESULT0。','地面 CPU 取出采样码并拆成两字节，SCI 按起始位、8 个数据位和停止位移出。',connected?'机载 SCI 接收两字节，CPU 将高字节左移 8 位并与低字节合并。':'RX 端保持空闲高电平。接收缓冲区保留上次有效值。','C28x 从接收值更新目标高度，按高度误差和速度计算推力。ePWM 比较 TBCTR 与 CMPA 生成脉冲。'];
+ bench.querySelectorAll('.chip-path span').forEach((el,index)=>el.classList.toggle('on',index===lastStage));
+ bench.querySelector('.micro-detail').textContent=lastStage<0?'等待第一次 ADC 采样':desc[lastStage];
+ const canvas=bench.querySelector('.scope-screen canvas'),g=canvas.getContext('2d'),w=480;
+ g.fillStyle='#081b20';g.fillRect(0,0,w,152);g.strokeStyle='#213b3e';g.lineWidth=1;
+ for(let x=0;x<=w;x+=24){g.beginPath();g.moveTo(x,0);g.lineTo(x,152);g.stroke()}
+ for(let y=12;y<152;y+=20){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
+ function trace(fn,base,amp,color){g.strokeStyle=color;g.lineWidth=2;g.beginPath();for(let x=0;x<w;x++){const y=base-amp*fn(x);if(x)g.lineTo(x,y);else g.moveTo(x,y)}g.stroke()}
+ const channel=Number(bench.querySelector('.probe').value),green='#65ead0',gold='#f2c078';let caption;
+ if(channel===0){
+ const at=(arr,x)=>arr[Math.round(x*99/(w-1))-(100-arr.length)]??0;
+ trace(x=>at(voltageTrace,x),60,43,gold);trace(x=>at(sampleTrace,x),133,43,green);
+ caption='上：旋钮 0–3 V　下：采样码 0–4095 ｜ 最近 5 s，旋钮改变后执行采样可见阶跃。'
+ }else if(channel===1){
+ const bits=[1,1];if(tx!==null){for(const byte of [tx>>8,tx&255]){bits.push(0);for(let n=0;n<8;n++)bits.push((byte>>n)&1);bits.push(1)}}bits.push(1,1);
+ const level=x=>bits[Math.floor(x*bits.length/w)];
+ trace(level,56,35,gold);trace(x=>connected?level(x):1,131,35,green);
+ caption='上：TX　下：RX ｜ 最近发送帧的教学重建，按当前接线显示。8N1，低位先发；每格约 1 位。'
+ }else{
+ const count=x=>(x/w*4)%1;const compare=Math.round(thrust*7500);
+ trace(count,62,48,gold);g.strokeStyle='#bd85dd';g.setLineDash([5,4]);g.beginPath();g.moveTo(0,62-48*compare/7500);g.lineTo(w,62-48*compare/7500);g.stroke();g.setLineDash([]);
+ trace(x=>count(x)*7500<compare?1:0,132,34,green);
+ caption='上：TBCTR 锯齿与 CMPA 比较线　下：ePWM1A ｜ 4 个周期 / 0.8 ms，波形按当前比较值重建。'
+ }
+ bench.querySelector('.axis').textContent=caption;
+}
+
 bench.querySelector('.vread').textContent=Number(bench.querySelector('.volts').value).toFixed(2)+' V';
 bench.querySelector('.probe-a').textContent='ADC '+adcCode+' / 4095\nRESULT 0x'+(adcCode<<4).toString(16).toUpperCase().padStart(4,'0')+'\nTX '+(tx===null?'—':hex(tx>>8)+' '+hex(tx&255))+' #'+seq;
 bench.querySelector('.probe-b').textContent='RX '+(rx===null?'—':hex(rx>>8)+' '+hex(rx&255))+'\n目标 '+command.toFixed(2)+' m\nCMPA '+Math.round(thrust*7500);
