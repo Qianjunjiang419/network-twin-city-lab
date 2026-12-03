@@ -4539,10 +4539,10 @@ el('circle',{r:5,fill:'#f1bc69',stroke:'#493b25','stroke-width':2},g);el('rect',
 el('text',{x:dx,y:dy+5,'text-anchor':'middle',fill:'#ffe7b2','font-size':15,'font-weight':650},g).textContent=names[i];g.onclick=e=>{e.stopPropagation();open(i)};g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(i)}};return g});
 const q=s=>panel.querySelector(s);
 function css(n,name,value){if(!n)return;let prev=n.style.getPropertyValue(name);restore.push(()=>prev?n.style.setProperty(name,prev):n.style.removeProperty(name));n.style.setProperty(name,value)}
-function close(){if(selected<0)return;cancelAnimationFrame(frame);restore.reverse().forEach(f=>f());restore=[];selected=-1;press=0;panel.hidden=true;svg.style.transform='';}
+function close(){if(selected<0)return;window.dispatchEvent(new CustomEvent('city-three-focus',{detail:-1}));cancelAnimationFrame(frame);restore.reverse().forEach(f=>f());restore=[];selected=-1;press=0;panel.hidden=true;svg.style.transform='';}
 function aim(){if(selected<0)return;let [x,y]=pins[selected],fit=Math.min(svg.clientWidth/1600,svg.clientHeight/1000),z=selected===2?3.3:selected===1?3:2.1;if(selected===2)y-=30;
 svg.style.transform='translate3d('+((800-x)*fit*z)+'px,'+((500-y)*fit*z)+'px,0) scale('+z+')'}
-function open(i){close();window.__demo.deselect();document.body.classList.remove('inspector-open');placePanel();selected=i;elapsed=held=velocity=height=press=0;pos=.45;last=performance.now();aim();panel.hidden=false;
+function open(i){close();window.dispatchEvent(new CustomEvent('city-three-focus',{detail:i}));window.__demo.deselect();document.body.classList.remove('inspector-open');placePanel();selected=i;elapsed=held=velocity=height=press=0;pos=.45;last=performance.now();aim();panel.hidden=false;
 panel.innerHTML='<button class="leave">返回总览</button><h2>'+names[i]+'</h2><div class="pcb"><button aria-label="查看 F28335 芯片配置">TMS320<br>F28335</button></div><p>'+chain[i]+'</p><details><summary>芯片配置与控制原理</summary><p>'+notes[i]+'</p><p>教学配置 · SYSCLKOUT 150 MHz。'+(i===0?'Timer0 周期 10 ms。':'TBCLK 37.5 MHz，向上计数，TBPRD = 7499，载波 5 kHz。')+'</p></details><label>'+['绿灯时间','目标转速','目标高度'][i]+' <b></b><input type="range" min="'+[3,600,1][i]+'" max="'+[15,2400,8][i]+'" value="'+[7,1500,4][i]+'"></label><label><input type="checkbox"> '+['夜间黄闪','增加风道负载','持续下洗扰动'][i]+'</label>'+'<output></output>';
 q('.leave').onclick=close;q('.pcb button').onclick=()=>{q('details').open=!q('details').open};
 let glass,air;
@@ -4646,18 +4646,18 @@ let u=(nextSide?half:0)+(stage===0?Math.min(age,v):stage===1?v+age:v+2+age);
 cars.forEach((car,j)=>{const local=(u+(j?half:0))%(2*half),goTime=Math.max(1,v-1);
 let x=local<goTime?760+126*local/goTime:local<half?886:708+52*Math.min(1,(local-half)/Math.max(1,v-1));if(check||pedestrians)x=j?748:760;
 const dx=x-[720.91,881.99][j];car.style.transform='translate('+dx+'px,'+(dx*(j?-.57735:.57735))+'px)';car.style.opacity=check?'1':String(local>goTime?Math.min(1,Math.abs(local-half)*2):1)});
-[a,b].forEach((val,j)=>lights[j].style.fill=['#ff665b','#ffc95e','#66fab4','#283630'][val]);liveReadout.textContent='南北 '+['红','黄','绿','灭'][a]+' · 东西 '+['红','黄','绿','灭'][b]+' ｜ Timer0 '+Math.floor(elapsed*100)+' tick'}
+(window.cityLabState ||= {}).lamps=[a,b];[a,b].forEach((val,j)=>lights[j].style.fill=['#ff665b','#ffc95e','#66fab4','#283630'][val]);liveReadout.textContent='南北 '+['红','黄','绿','灭'][a]+' · 东西 '+['红','黄','绿','灭'][b]+' ｜ Timer0 '+Math.floor(elapsed*100)+' tick'}
 if(i===1){const target=v,error=target-measured;
 if(closedLoop)integral=Math.max(-.35,Math.min(.45,integral+error*dt*.00055));
 let duty=Math.min(1,Math.max(0,target/3200+(closedLoop?error*.00022+integral:0)));
-rpm+=(3200*duty*(check ? .76 : 1)-rpm)*(1-Math.exp(-dt*2));fanAngle=(fanAngle+rpm*dt*.15)%360;glass.setAttribute('transform','rotate('+fanAngle+')');
+rpm+=(3200*duty*(check ? .76 : 1)-rpm)*(1-Math.exp(-dt*2));fanAngle=(fanAngle+rpm*dt*.15)%360;(window.cityLabState ||= {}).fan=fanAngle;glass.setAttribute('transform','rotate('+fanAngle+')');
 tachPhase+=rpm*dt/30;while(tachPhase>=1){tachPhase--;const edge=elapsed-tachPhase*30/Math.max(1,rpm);if(lastEdge){capture=Math.max(1,Math.round((edge-lastEdge)*150000000));measured=4500000000/capture}lastEdge=edge}
 const us=capture/150;feedback.textContent=(closedLoop?'闭环 PI 补偿':'开环驱动')+' · 转速误差 '+Math.round(target-measured)+' rpm · 霍尔脉冲周期 '+(us/1000).toFixed(1)+' ms';
 liveReadout.textContent='实测 '+Math.round(measured)+' rpm ｜ 占空比 '+Math.round(duty*100)+'% ｜ CMPA '+Math.round(7500*duty);
 traceBench([target/3200,measured/3200,duty],['目标转速 / 3200 rpm','霍尔反馈 / 3200 rpm','ePWM 占空比'],dt)}
 if(i===2){guideTick(dt);clock+=dt;if(!manual&&clock>=1.6){clock=0;debugStep(autoStage);autoStage=(autoStage+1)%4}
 const v=command;let error=v-height,damped=lesson.querySelector('.mode').selectedIndex===0;
-let thrust=Math.min(1,Math.max(0,.5+.15*error-(damped ? .12*velocity : 0)));velocity+=(19.62*(thrust-.5)-.65*velocity-(check?1.4:0))*dt;height+=velocity*dt;if(height<0){height=0;velocity=0}air.setAttribute('transform','translate(0 '+(-height*9)+')');
+let thrust=Math.min(1,Math.max(0,.5+.15*error-(damped ? .12*velocity : 0)));velocity+=(19.62*(thrust-.5)-.65*velocity-(check?1.4:0))*dt;height+=velocity*dt;if(height<0){height=0;velocity=0}(window.cityLabState ||= {}).height=height;air.setAttribute('transform','translate(0 '+(-height*9)+')');
 sampleAge+=dt;if(sampleAge>=.1){sampleAge=0;samples.push([v,height]);if(samples.length>120)samples.shift();const g=lesson.querySelector('canvas').getContext('2d');g.clearRect(0,0,284,80);
 for(let j=0;j<2;j++){g.strokeStyle=j?'#63e8d1':'#f4cb88';g.beginPath();samples.forEach((pt,n)=>{let x=n*284/119,y=76-6*pt[j];if(n)g.lineTo(x,y);else g.moveTo(x,y)});g.stroke()}}
 const hex=n=>n.toString(16).toUpperCase().padStart(2,'0');
@@ -4715,4 +4715,53 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});window.add
 });
 </script>
 
+<script type="module">
+import * as T from './three-city.js';
+const city=document.querySelector('.scene[data-scene="city"]'), original=city.querySelector('svg');
+let renderer;
+try{renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'})}catch{}
+if(renderer)build();
+function build(){
+const host=document.createElement('div');host.style.cssText='position:absolute;inset:0;overflow:hidden;touch-action:none;background:radial-gradient(ellipse at 50% 50%,#48493a,#141d1e 80%)';city.append(host);host.append(renderer.domElement);original.style.opacity='0';original.style.pointerEvents='none';
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+const world=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.15,200),target=new T.Vector3(),goal=new T.Vector3(), sun=new T.DirectionalLight(0xffdfae,3);
+world.add(new T.HemisphereLight(0xfff6df,0x829086,2.2),sun);sun.position.set(-16,30,14);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-23,right:23,top:23,bottom:-23});sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.03;
+const materials=new Map(),cube=new T.BoxGeometry(1,1,1);
+function mesh(parent,geo,col,x,y,z,w,h,d){if(!materials.has(col))materials.set(col,new T.MeshStandardMaterial({color:col,roughness:.78}));let m=new T.Mesh(geo,materials.get(col));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
+const box=(...args)=>mesh(args[0],cube,...args.slice(1)),group=()=>new T.Group();
+box(world,'#604737',0,-.62,0,30,1.15,23);box(world,'#879572',0,-.035,0,29.7,.16,22.7);
+for(let axis=0;axis<2;axis++){let g=group();world.add(g);g.rotation.y=axis*Math.PI/2;let len=axis?22.5:29.6;box(g,'#465051',0,.08,0,len,.10,3.2);for(let x=-len/2+.7;x<len/2;x+=1.45)if(Math.abs(x)>2)box(g,'#d9cfaa',x,.145,0,.7,.015,.08);for(let k=-1.2;k<1.4;k+=.4)for(let side of [-1,1])box(g,'#e2dfca',side*2.15,.148,k,.58,.02,.19)}
+const foliage=new T.IcosahedronGeometry(1,0);
+function tree(x,z){box(world,'#725e48',x,.55,z,.16,1,.16);mesh(world,foliage,'#546f49',x,1.4,z,.72,.94,.68)}
+for(let side of [-1,1])for(let j=0;j<7;j++){tree(-12+j*3.8,side*9.9);if(j<5)tree(side*13.4,-7+j*3.4)}
+for(let [x,z,w,d,h,c] of [[-10,-6,3.6,3.5,5,'#acafa1'],[-5,-6,3.2,4,6.3,'#878f91'],[4,-6,3,3,3.6,'#cbaf87'],[9,-7,4,3.6,5.2,'#9ba9a5'],[-8,6,6,3.4,2.1,'#a9a795'],[7,7,5,3,2.7,'#899a96']]){
+box(world,'#afb3a4',x,.15,z,w+.55,.22,d+.55);box(world,c,x,h/2+.2,z,w,h,d);box(world,'#637475',x,h+.25,z,w+.12,.16,d+.12);box(world,'#788680',x,h+.53,z,1.1,.45,.8);
+for(let y=1;y<h;y+=1)for(let xx=-w/2+.55;xx<w/2-.15;xx+=.85)box(world,'#50686b',x+xx,y,z+d/2+.02,.5,.44,.05);
+for(let y=1;y<h;y+=1)box(world,'#556b70',x+w/2+.02,y,z,.05,.44,d*.77)}
+function pole(x,z){const lamps=[];box(world,'#57615b',x,1.15,z,.13,2.2,.13);box(world,'#283234',x,2.2,z,.46,1.03,.34);for(let i=0;i<3;i++){let m=mesh(world,new T.SphereGeometry(1,10,8),'#303c37',x,2.5-i*.29,z+.2,.14,.14,.08);m.material=m.material.clone();lamps.push(m)}return lamps}
+const lamps=[pole(-1.9,1.85),pole(1.85,-1.9)];
+function car(color){let g=group();world.add(g);box(g,color,0,.46,0,1.8,.48,.85);box(g,'#526a75',-.05,.81,0,.99,.39,.73);for(let x of [-.56,.57])for(let z of [-.43,.43])mesh(g,new T.CylinderGeometry(1,1,1,10),'#273032',x,.29,z,.23,.14,.23).rotation.x=Math.PI/2;box(g,'#fbe8ab',.91,.48,0,.04,.12,.6);return g}
+let cars=[car('#c58f51'),car('#759aab')];cars[1].rotation.y=-Math.PI/2;
+const drone=group(),rotors=[];world.add(drone);drone.position.set(-9,3.3,3.5);box(drone,'#dcded0',0,0,0,.84,.25,.57);for(let x of [-.6,.6])for(let z of [-.6,.6]){box(drone,'#657778',x/2,0,z/2,.12,.1,.9).rotation.y=x*z>0?.78:-.78;rotors.push(box(drone,'#8ca1a0',x,.12,z,.77,.04,.11))}
+const pad=mesh(world,new T.CylinderGeometry(1,1,1,32),'#51645e',-9,.12,3.5,1.65,.12,1.65);for(let x of [-9.4,-8.6])box(world,'#e2d7aa',x,.19,3.5,.13,.01,1.15);box(world,'#e2d7aa',-9,.19,3.5,.8,.01,.12);
+for(let [x,z] of [[-11,-2.7],[10,3.2]]){box(world,'#8c9691',x,2.8,z,.18,5.6,.18);for(let n=0;n<3;n++){let a=n*2.094;box(world,'#c8cbb9',x+.32*Math.cos(a),5.2,z+.32*Math.sin(a),.35,1.3,.22).rotation.y=-a}}
+let az=.72,tilt=.67,r=47,desired=47,active=-1,drag=null,stamp=performance.now(),clock=0;
+const spots=[new T.Vector3(-1.9,2.8,1.85),cars[0].position,drone.position,new T.Vector3(-11,6,-2.7),new T.Vector3(-8,2.6,6)];
+const names=['交通信号灯','座舱鼓风机','无人机定高','5G-A 宏站','通信机房'];
+const buttons=names.map((n,i)=>{let b=document.createElement('button');b.textContent=n;b.style.cssText='position:absolute;left:0;top:0;padding:3px 7px;background:#1b302ce8;color:#ffdfa0;border:1px solid #bdad79;border-radius:4px;font:600 12px system-ui;white-space:nowrap;cursor:pointer';b.onclick=e=>{e.stopPropagation();if(i<3)document.querySelectorAll('.lab-pin')[i].dispatchEvent(new MouseEvent('click',{bubbles:true}));else window.__demo.navigate(i===3?'site':'room')};host.append(b);return b});
+const toggle=document.createElement('button');toggle.textContent='切至图层视图';toggle.style.cssText='position:absolute;right:12px;bottom:60px;z-index:4;background:#20332d;color:#f5dda9;border:1px solid #98885f;border-radius:5px;padding:6px;cursor:pointer';city.append(toggle);toggle.onclick=e=>{e.stopPropagation();host.hidden=!host.hidden;original.style.opacity=host.hidden?'':'0';original.style.pointerEvents=host.hidden?'':'none';toggle.textContent=host.hidden?'返回三维沙盘':'切至图层视图'};
+const fan=group();cars[0].add(fan);fan.position.set(.35,.98,.4);for(let j=0;j<3;j++){box(fan,'#a6d3c4',0,0,0,.54,.08,.035).rotation.z=j*Math.PI/3}
+let hint=document.createElement('small');hint.textContent='拖动旋转 · 滚轮拉近';hint.style.cssText='position:absolute;left:14px;bottom:50px;color:#efe2c1;pointer-events:none';host.append(hint);
+const canvas=renderer.domElement;canvas.style.cssText='display:block;width:100%;height:100%;touch-action:none';canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]};canvas.onpointermove=e=>{if(drag){az-=(e.clientX-drag[0])*.007;tilt=T.MathUtils.clamp(tilt+(e.clientY-drag[1])*.006,.22,1.28);drag=[e.clientX,e.clientY]}};canvas.onlostpointercapture=()=>drag=null;canvas.onwheel=e=>{e.preventDefault();desired=T.MathUtils.clamp(desired*Math.exp(e.deltaY*.001),5,80)};canvas.addEventListener('click',e=>e.stopPropagation());
+const listener=e=>{active=e.detail;desired=active<0?47:active===2?8:10};window.addEventListener('city-three-focus',listener);
+const vec=new T.Vector3();let w=0,h=0;function frame(now){requestAnimationFrame(frame);let dt=Math.min(.08,(now-stamp)/1000);stamp=now;if(!city.classList.contains('is-active')||document.hidden)return;if(host.hidden)return;clock+=dt;fan.visible=active===1;fan.rotation.z=(window.cityLabState?.fan||0)*Math.PI/180;
+if(w!==host.clientWidth||h!==host.clientHeight){w=host.clientWidth;h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const data=window.cityLabState||{};let phase=clock%22,states=active===0&&data.lamps?data.lamps:[phase<8?2:phase<10?1:0,phase>=11&&phase<19?2:phase>=19&&phase<21?1:0];
+lamps.forEach((arr,j)=>arr.forEach((m,k)=>{let c=states[j]===k?['#ff553e','#ffbc4b','#55f4aa'][k]:'#293633';m.material.color.set(c);m.material.emissive.set(states[j]===k?c:'#000000')}));
+for(let i=0;i<2;i++){const p=cars[i].position,key=i?'z':'x';if(!clock||!cars[i].userData.ready){p[key]=-6-i*2;cars[i].userData.ready=true}p[i?'x':'z']=i?-.74:.74;if(!(i===0&&active===1)&&(states[i]===2||p[key]<-3.2||p[key]>-2.7))p[key]+=dt*2;if(p[key]>10)p[key]=-10}
+drone.position.y=active===2?.55+(data.height||0)*.68:3.3+Math.sin(clock*1.5)*.14;rotors.forEach(m=>m.rotation.y+=dt*28);
+if(active>=0)goal.copy(spots[active]);else goal.set(0,.8,0);let f=1-Math.exp(-dt*3);target.lerp(goal,f);r+=(desired-r)*f;let range=r*Math.max(1,1.28/cam.aspect);cam.position.set(target.x+range*Math.sin(az)*Math.cos(tilt),target.y+range*Math.sin(tilt),target.z+range*Math.cos(az)*Math.cos(tilt));cam.lookAt(target);renderer.render(world,cam);
+buttons.forEach((b,i)=>{vec.copy(spots[i]);vec.y+=i===1?1.45:.5;vec.project(cam);b.hidden=active>=0||Math.abs(vec.x)>.98||Math.abs(vec.y)>.97;b.style.transform='translate('+((vec.x+1)*w/2)+'px,'+((1-vec.y)*h/2)+'px) translate(-50%,-100%)'})}
+requestAnimationFrame(frame)}
+</script>
 </body></html>
