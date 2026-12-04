@@ -4628,7 +4628,7 @@ if(i===2){
 
 }
 const feedback=lesson.querySelector('.feedback'),action=lesson.querySelector('.action');
-if(i===0){const lab=document.createElement('a');lab.href='./traffic601/';lab.textContent='进入 Lab601 · 交通灯实操任务链';lab.style.cssText='display:block;margin:12px 0;padding:10px;color:#f6d99e;border:1px solid #726448;border-radius:6px';panel.querySelector('h2').after(lab)}
+{const lab=document.createElement('a');lab.href=['./traffic601/','./control-lab/?lab=blower','./control-lab/?lab=drone'][i];lab.textContent=['进入 Lab601 · 交通灯实操任务链','进入座舱鼓风机 · 22 步实操','进入无人机定高 · 22 步实操'][i];lab.style.cssText='display:block;margin:12px 0;padding:10px;color:#f6d99e;border:1px solid #726448;border-radius:6px';panel.querySelector('h2').after(lab)}
 if(i===0)action.onclick=()=>{if(!night&&!pedestrians){requested=true;action.disabled=true;feedback.textContent='请求已锁存，等待安全放行'}};
 let displayTime=0,history=[],cycleObserved=false;
 function traceBench(values,labels,dt){
