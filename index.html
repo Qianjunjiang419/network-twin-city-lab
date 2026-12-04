@@ -3716,10 +3716,23 @@ const AI_QA_EXTRA = [
 
   /* ---------------- scenes modal ---------------- */
   function openScenes() {
+    const labs = [
+      ["drone", "无人机飞行控制", "FLIGHT CONTROL", "调整目标高度，观察高度反馈和四电机推力。", "定高控制"],
+      ["traffic", "交通信号灯", "TRAFFIC SIGNAL", "观察路口相位切换，进入 Lab601 调试灯板。", "Timer0"],
+      ["blower", "座舱鼓风机", "CABIN BLOWER", "改变目标转速和负载，观察测速反馈与风机响应。", "ePWM / eCAP"]
+    ];
+    const total = SCENE_ORDER.length + labs.length;
+    const labCards = labs.map(([slug, name, en, desc, tag], i) => `
+      <a class="scene-card" href="#city/${slug}" style="color:inherit;text-decoration:none">
+        <div class="sc-idx">SCENE ${pad2(SCENE_ORDER.length+i+1)} / ${pad2(total)}</div>
+        <h3>${name}</h3><div class="sc-en">${en}</div><p>${desc}</p>
+        <div class="sc-tags"><span class="tag">F28335</span><span class="tag">${tag}</span></div>
+        <div class="sc-go">进入视图 →</div>
+      </a>`).join("");
     const cards = SCENE_ORDER.map(id => {
       const s = SCENES[id];
       return `<button class="scene-card" data-scene-card="${id}">
-        <div class="sc-idx">SCENE ${esc(s.idx)} / ${pad2(SCENE_ORDER.length)}</div>
+        <div class="sc-idx">SCENE ${esc(s.idx)} / ${pad2(total)}</div>
         <h3>${esc(s.name)}</h3>
         <div class="sc-en">${esc(s.en)}</div>
         <p>${esc(s.desc)}</p>
@@ -3734,9 +3747,9 @@ const AI_QA_EXTRA = [
 
     openModal({
       title: "场景库",
-      sub: `五类孪生场景 + ${SCENE_ORDER.length} 个视图 · 点击进入`,
+      sub: `${SCENE_ORDER.length} 个孪生视图 · ${labs.length} 个 DSP 控制场景`,
       body: `<div class="scenario-strip"><span class="label">五类场景</span>${scenarios}</div>
-        <div class="scene-grid">${cards}</div>
+        <div class="scene-grid">${cards}${labCards}</div>
         <div class="ins-note" style="margin:0 20px 20px">场景 01—04 为三维孪生视图；05 为逻辑拓扑；06—07 为机柜剖面。KPI 均为教学演示值。</div>`,
       cls: "scenes-modal"
     });
@@ -4143,7 +4156,7 @@ const AI_QA_EXTRA = [
       title: "操作说明",
       sub: "30 秒熟悉交互",
       body: `<div style="padding:20px 22px;display:grid;gap:10px">
-        <div class="ins-note" style="margin:0"><b>01 场景切换</b> · 左侧视图栏切换总览 / 站点 / 机房 / 终端 / 拓扑 / 高铁；顶部“场景库”包含全部八个视图。</div>
+        <div class="ins-note" style="margin:0"><b>01 场景切换</b> · 左侧视图栏切换总览 / 站点 / 机房 / 终端 / 拓扑 / 高铁；顶部“场景库”可直达孪生视图和三个 DSP 控制场景。</div>
         <div class="ins-note" style="margin:0"><b>02 设备查看</b> · 点击场景中的发光标记、机柜板卡或右侧设备列表，查看功能、参数与关联步骤。</div>
         <div class="ins-note" style="margin:0"><b>03 多级下钻</b> · 设备详情底部的“进入…”按钮可下钻：城市 → 站点 / 机房 / 终端 → 机柜 → 板卡。</div>
         <div class="ins-note" style="margin:0"><b>04 图层与任务</b> · 右下角切换覆盖热力 / 数据流 / 标注；底部 22 个任务点可打开对应步骤。</div>
@@ -4539,10 +4552,11 @@ el('circle',{r:5,fill:'#f1bc69',stroke:'#493b25','stroke-width':2},g);el('rect',
 el('text',{x:dx,y:dy+5,'text-anchor':'middle',fill:'#ffe7b2','font-size':15,'font-weight':650},g).textContent=names[i];g.onclick=e=>{e.stopPropagation();open(i)};g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(i)}};return g});
 const q=s=>panel.querySelector(s);
 function css(n,name,value){if(!n)return;let prev=n.style.getPropertyValue(name);restore.push(()=>prev?n.style.setProperty(name,prev):n.style.removeProperty(name));n.style.setProperty(name,value)}
-function close(){if(selected<0)return;window.dispatchEvent(new CustomEvent('city-three-focus',{detail:-1}));cancelAnimationFrame(frame);restore.reverse().forEach(f=>f());restore=[];selected=-1;press=0;panel.hidden=true;svg.style.transform='';}
+const labHashes=['#city/traffic','#city/blower','#city/drone'];
+function close(){if(selected<0)return;if(location.hash===labHashes[selected])history.replaceState(null,'','#city');window.dispatchEvent(new CustomEvent('city-three-focus',{detail:-1}));cancelAnimationFrame(frame);restore.reverse().forEach(f=>f());restore=[];selected=-1;press=0;panel.hidden=true;svg.style.transform='';}
 function aim(){if(selected<0)return;let [x,y]=pins[selected],fit=Math.min(svg.clientWidth/1600,svg.clientHeight/1000),z=selected===2?3.3:selected===1?3:2.1;if(selected===2)y-=30;
 svg.style.transform='translate3d('+((800-x)*fit*z)+'px,'+((500-y)*fit*z)+'px,0) scale('+z+')'}
-function open(i){close();window.dispatchEvent(new CustomEvent('city-three-focus',{detail:i}));window.__demo.deselect();document.body.classList.remove('inspector-open');placePanel();selected=i;elapsed=held=velocity=height=press=0;pos=.45;last=performance.now();aim();panel.hidden=false;
+function open(i){if(selected===i)return;close();window.dispatchEvent(new CustomEvent('city-three-focus',{detail:i}));window.__demo.deselect();document.body.classList.remove('inspector-open');placePanel();selected=i;elapsed=held=velocity=height=press=0;pos=.45;last=performance.now();aim();panel.hidden=false;
 panel.innerHTML='<button class="leave">返回总览</button><h2>'+names[i]+'</h2><div class="pcb"><button aria-label="查看 F28335 芯片配置">TMS320<br>F28335</button></div><p>'+chain[i]+'</p><details><summary>芯片配置与控制原理</summary><p>'+notes[i]+'</p><p>教学配置 · SYSCLKOUT 150 MHz。'+(i===0?'Timer0 周期 10 ms。':'TBCLK 37.5 MHz，向上计数，TBPRD = 7499，载波 5 kHz。')+'</p></details><label>'+['绿灯时间','目标转速','目标高度'][i]+' <b></b><input type="range" min="'+[3,600,1][i]+'" max="'+[15,2400,8][i]+'" value="'+[7,1500,4][i]+'"></label><label><input type="checkbox"> '+['夜间黄闪','增加风道负载','持续下洗扰动'][i]+'</label>'+'<output></output>';
 q('.leave').onclick=close;q('.pcb button').onclick=()=>{q('details').open=!q('details').open};
 let glass,air;
@@ -4756,6 +4770,15 @@ if(!manual)bench.querySelector('.stepinfo').textContent=bench.querySelector('.wi
 feedback.textContent='高度误差 '+error.toFixed(2)+' m · 垂直速度 '+velocity.toFixed(2)+' m/s';liveReadout.textContent='高度 '+height.toFixed(2)+' m ｜ 电机指令 '+Math.round(thrust*100)+'% ｜ CMPA '+Math.round(thrust*7500)}
 if(!archBody.hidden&&archRunning){archTime+=dt;if(archTime>=2.2)advanceArch();else moveToken()}frame=requestAnimationFrame(loop)}loop(last)}
 document.addEventListener('click',e=>{if(selected>=0&&!panel.contains(e.target)&&!e.target.closest('.lab-pin,.dsp-city-nav'))close()},true);
+function followLabLink(){
+ const index=labHashes.indexOf(location.hash);
+ if(index<0){if(selected>=0)close();return}
+ window.__demo.closeModal();
+ if(!city.classList.contains('is-active'))window.__demo.navigate('city',{push:false});
+ open(index);
+}
+window.addEventListener('hashchange',followLabLink);
+followLabLink();
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});window.addEventListener('blur',()=>press=0);window.addEventListener('resize',()=>{placePanel();aim()});new MutationObserver(()=>{if(!city.classList.contains('is-active'))close()}).observe(city,{attributes:true,attributeFilter:['class']});
 });
 </script>
